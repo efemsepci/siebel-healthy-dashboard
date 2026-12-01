@@ -48,6 +48,16 @@
 .pods-dashboard-select-status {
   border-color: #22c55e;
 }
+.pods-dashboard-select-auto-refresh { border-color: #7c3aed; min-width: 190px; }
+.pods-dashboard-summary { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 14px; margin: 0 0 24px; }
+.pods-dashboard-summary > div { display: flex; flex-direction: column; gap: 5px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.pods-dashboard-summary span { color: #64748b; font-size: 11px; font-weight: 800; }
+.pods-dashboard-summary strong { color: #0f172a; font-size: 24px; }
+.pods-dashboard-summary .healthy strong { color: #166534; }
+.pods-dashboard-summary .problem strong { color: #b91c1c; }
+.pods-dashboard-health-alert { display: flex; justify-content: space-between; align-items: center; margin: 0 0 18px; padding: 12px 16px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-weight: 700; }
+.pods-dashboard-health-alert button { border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+@media (max-width: 800px) { .pods-dashboard-summary { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
 .pods-dashboard-refresh {
   display: flex;
   flex-direction: column;
@@ -139,3 +149,15 @@
   color: #b45309 !important;
   font-weight: 800;
 }
+.pods-dashboard-restarts-critical { color: #b91c1c !important; font-weight: 800; }
+.pods-dashboard-restart-alert { display: block; font-size: 10px; text-transform: uppercase; }
+.pods-dashboard-reason { max-width: 360px; text-align: left !important; color: #991b1b !important; font-size: 12px !important; word-break: break-word; }
+.pods-dashboard-log-button { border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #1e3a8a; cursor: pointer; font-weight: 700; padding: 7px 10px; white-space: nowrap; }
+.pods-dashboard-detail-button { border: 0; border-radius: 7px; background: #fef2f2; color: #991b1b; cursor: pointer; font-weight: 700; padding: 7px 10px; white-space: nowrap; }
+.pods-dashboard-reason-text { padding: 14px; border-radius: 8px; background: #fef2f2; color: #991b1b; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.pods-dashboard-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgba(15, 23, 42, .55); }
+.pods-dashboard-modal { width: min(800px, 100%); max-height: 75vh; overflow: auto; border-radius: 12px; background: #fff; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.pods-dashboard-modal-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pods-dashboard-modal-header h3 { margin: 0; font-size: 16px; color: #0f172a; }
+.pods-dashboard-modal-header button { border: 0; background: transparent; cursor: pointer; font-size: 24px; }
+.pods-dashboard-modal pre { max-height: 55vh; margin: 16px 0 0; padding: 14px; overflow: auto; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 12px; white-space: pre-wrap; }

@@ -9,9 +9,14 @@ import "../styles/main-layout.css";
 const MainLayout = ({ token, ortam, username, handleLogout }) => {
   const [activeMenu, setActiveMenu] = useState("overview");
   const [selectedPod, setSelectedPod] = useState(null);
-  const selectMenu = (menu) => {
+  const [componentFocus, setComponentFocus] = useState(null);
+  const [overviewNamespace, setOverviewNamespace] = useState("");
+  const [podNamespace, setPodNamespace] = useState("");
+  const selectMenu = (menu, context = null) => {
     setActiveMenu(menu);
     setSelectedPod(null);
+    setComponentFocus(menu === "components" ? context : null);
+    if (menu === "pods" && context?.namespace) setPodNamespace(context.namespace);
   };
   return (
     <div className="main-layout">
@@ -90,15 +95,17 @@ const MainLayout = ({ token, ortam, username, handleLogout }) => {
             token={token}
             ortam={ortam}
             onNavigate={selectMenu}
+            selectedNamespace={overviewNamespace}
+            onNamespaceChange={setOverviewNamespace}
           />
         ) : activeMenu === "pods" ? (
           selectedPod ? (
             <PodDetail pod={selectedPod} onBack={() => setSelectedPod(null)} />
           ) : (
-            <PodsDashboard token={token} onSelectPod={setSelectedPod} />
+            <PodsDashboard token={token} onSelectPod={setSelectedPod} initialNamespace={podNamespace || overviewNamespace} />
           )
         ) : activeMenu === "components" ? (
-          <ComponentList token={token} />
+          <ComponentList token={token} focus={componentFocus} />
         ) : activeMenu === "environment-links" ? (
           <EnvironmentLinks token={token} ortam={ortam} />
         ) : (

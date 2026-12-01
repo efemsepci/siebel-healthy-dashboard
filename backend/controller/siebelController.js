@@ -25,14 +25,16 @@ exports.restartComponent = async (req, res) => {
     const {
       namespace,
       alias,
-      status
+      status,
+      svName
     } = req.body;
 
     const result =
       await siebelService.restartComponent(
         namespace,
         alias,
-        status
+        status,
+        svName
       );
 
     res.json(result);

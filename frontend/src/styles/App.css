@@ -103,3 +103,13 @@
   border: 1px solid #fecdd3;
   font-weight: 500;
 }
+.login-settings-toggle { display: block; width: 100%; margin-top: 12px; border: 0; background: transparent; color: #475569; cursor: pointer; font-size: 12px; text-decoration: underline; }
+.login-settings { text-align: left; }
+.login-settings h2 { margin: 0; color: #0f172a; font-size: 18px; }
+.login-settings > p { margin: 6px 0 16px; color: #64748b; font-size: 12px; }
+.login-settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
+.login-settings-row input[type="text"], .login-settings-row input:not([type]) { min-width: 0; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.login-settings-row button { border: 0; background: #fef2f2; color: #991b1b; border-radius: 5px; cursor: pointer; padding: 5px; }
+.login-settings-add { margin: 12px 0; border: 0; background: #eff6ff; color: #1d4ed8; border-radius: 6px; cursor: pointer; padding: 8px 10px; font-weight: 700; }
+.login-settings-loading { text-align: center; color: #64748b; }
+.login-settings-general { display: grid; gap: 8px; margin: 14px 0; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }.login-settings-general b { color: #2563eb; }.login-settings-general label { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 12px; }.login-settings-general input { min-width: 0; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }

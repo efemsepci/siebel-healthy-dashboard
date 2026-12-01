@@ -7,7 +7,7 @@ import {
   restartComponent,
 } from "../services/componentService";
 
-const ComponentList = ({ token }) => {
+const ComponentList = ({ token, focus }) => {
   const [namespaces, setNamespaces] = useState([]);
   const [currentNS, setCurrentNS] = useState("");
   const [components, setComponents] = useState([]);
@@ -16,6 +16,7 @@ const ComponentList = ({ token }) => {
   const [error, setError] = useState("");
   const [restartingComponents, setRestartingComponents] = useState({});
   const [openMenu, setOpenMenu] = useState(null);
+  const [reasonModal, setReasonModal] = useState(null);
 
   useEffect(() => {
     if (!token) return;
@@ -56,9 +57,11 @@ const ComponentList = ({ token }) => {
       const filteredComponents = data.components
         .filter((component) => allowedAliases.includes(component.svName))
         .map((component) => ({
+          pod: component.pod || `siebel-ses-${component.svName.slice(-1)}`,
           alias: component.svName,
           name: component.alias,
           status: component.status,
+          reason: component.reason,
         }));
 
       setComponents(filteredComponents);
@@ -69,6 +72,18 @@ const ComponentList = ({ token }) => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!focus?.namespace || !focus?.component) return;
+    setCurrentNS(focus.namespace);
+    setSearchTerm(focus.component);
+  }, [focus]);
+
+  useEffect(() => {
+    if (focus?.namespace && currentNS === focus.namespace) fetchComponents();
+  // The navigation payload intentionally triggers one query for the selected component.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, currentNS]);
 
   const filteredComponents = useMemo(() => {
     const normalizedSearchTerm = searchTerm.trim().toLowerCase();
@@ -82,31 +97,39 @@ const ComponentList = ({ token }) => {
     );
   }, [components, searchTerm]);
 
-  const handleRestart = async (alias, status) => {
+  const handleRestart = async (pod, alias, status) => {
     if (!currentNS) return;
 
-    if (status !== "Online") {
+    if (!["Online", "Running"].includes(status)) {
       alert(`Bu component restart edilemez. Durum: ${status}`);
       return;
     }
 
     const confirmed = window.confirm(
-      `Component (${alias}) restart edilecek. Devam etmek istiyor musunuz?`,
+      `${pod} podundaki ${alias} componenti restart edilecek. Devam etmek istiyor musunuz?`,
     );
 
     if (!confirmed) return;
 
+    const componentKey = `${pod}-${alias}`;
+
     setRestartingComponents((prev) => ({
       ...prev,
-      [alias]: true,
+      [componentKey]: true,
     }));
 
     setError("");
 
     try {
-      await restartComponent(currentNS, alias, status);
+      console.log({
+        currentNS,
+        alias,
+        status,
+        pod,
+      });
+      await restartComponent(currentNS, alias, status, pod);
 
-      alert(`${alias} başarıyla restart edildi ✅`);
+      alert(`${pod} podundaki ${alias} başarıyla restart edildi.`);
 
       await fetchComponents();
     } catch (err) {
@@ -115,11 +138,10 @@ const ComponentList = ({ token }) => {
     } finally {
       setRestartingComponents((prev) => ({
         ...prev,
-        [alias]: false,
+        [componentKey]: false,
       }));
     }
   };
-
   const getBadgeClass = (status) =>
     status === "Online" || status === "Running"
       ? "status-online"
@@ -178,29 +200,30 @@ const ComponentList = ({ token }) => {
               <th className="pod-column">POD</th>
               <th className="name-column">Component Name</th>
               <th className="status-column">Status</th>
+              <th>Fail Nedeni</th>
               <th className="restart-column">Action</th>
             </tr>
           </thead>
 
           <tbody>
-            {filteredComponents.map((component, index) => {
-              const isRestarting = restartingComponents[component.name];
+            {filteredComponents.map((component) => {
+              const componentKey = `${component.pod}-${component.name}`;
+              const isRestarting = restartingComponents[componentKey];
 
               return (
-                <tr key={index} className="component-list-row">
+                <tr key={componentKey} className="component-list-row">
                   <td className="component-list-td-bold">{component.alias}</td>
 
                   <td className="component-list-td">{component.name}</td>
 
                   <td className="component-list-td-center">
                     <span
-                      className={`status-badge ${getBadgeClass(
-                        component.status,
-                      )}`}
+                      className={`status-badge ${getBadgeClass(component.status)}`}
                     >
                       {component.status}
                     </span>
                   </td>
+                  <td className="component-list-td-center">{component.reason ? <button className="component-list-detail-button" onClick={() => setReasonModal({ name: component.name, reason: component.reason })}>Detayı aç</button> : "-"}</td>
 
                   <td className="component-list-td-center">
                     <div className="action-menu">
@@ -208,7 +231,7 @@ const ComponentList = ({ token }) => {
                         className="action-menu-button"
                         onClick={() =>
                           setOpenMenu(
-                            openMenu === component.name ? null : component.name,
+                            openMenu === componentKey ? null : componentKey,
                           )
                         }
                         disabled={isRestarting}
@@ -216,17 +239,22 @@ const ComponentList = ({ token }) => {
                         ⋮
                       </button>
 
-                      {openMenu === component.name && (
+                      {openMenu === componentKey && (
                         <div className="action-menu-dropdown">
                           <button
                             className="action-menu-item"
                             onClick={() => {
                               setOpenMenu(null);
-
-                              handleRestart(component.name, component.status);
+                              handleRestart(
+                                component.alias,
+                                component.name,
+                                component.status,
+                              );
                             }}
                             disabled={
-                              isRestarting || component.status !== "Online"
+                              isRestarting ||
+                              (component.status !== "Online" &&
+                                component.status !== "Running")
                             }
                           >
                             Restart
@@ -241,7 +269,7 @@ const ComponentList = ({ token }) => {
 
             {filteredComponents.length === 0 && !loading && (
               <tr>
-                <td colSpan="4" className="component-list-empty">
+                <td colSpan="5" className="component-list-empty">
                   {searchTerm
                     ? "Aramanıza uygun component bulunamadı."
                     : "Seçim yapıp sorgulamayı başlatın."}
@@ -251,6 +279,7 @@ const ComponentList = ({ token }) => {
           </tbody>
         </table>
       </div>
+      {reasonModal && <div className="component-list-modal-backdrop" onClick={() => setReasonModal(null)}><section className="component-list-modal" onClick={(event) => event.stopPropagation()}><div><h3>{reasonModal.name} — fail nedeni</h3><button onClick={() => setReasonModal(null)}>×</button></div><p>{reasonModal.reason}</p></section></div>}
     </div>
   );
 };

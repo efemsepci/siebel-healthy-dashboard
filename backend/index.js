@@ -6,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const namespaceRoutes = require("./routes/namespaceRoutes");
 const podRoutes = require("./routes/podRoutes");
 const siebelRoutes = require("./routes/siebelRoutes");
+const configRoutes = require("./routes/configRoutes");
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use("/", authRoutes);
 app.use("/api", namespaceRoutes);
 app.use("/api", podRoutes);
 app.use("/api", siebelRoutes);
+app.use("/api", configRoutes);
 
 //frontend build directory
 app.use(express.static(path.join(__dirname, "../frontend/dist")));

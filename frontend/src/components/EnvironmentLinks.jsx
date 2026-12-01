@@ -1,66 +1,18 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import "../styles/environment-links.css";
-import {
-  MOBIL_ENVIRONMENT_DATA,
-  SABIT_ENVIRONMENT_DATA,
-} from "../json/environment-links";
+import { getConfig, saveConfig } from "../services/configService";
 
-const EnvironmentLinks = ({ ortam }) => {
-  const normalizedOrtam = ortam?.toLowerCase();
-
-  const environmentData = useMemo(() => {
-    return normalizedOrtam === "mobil"
-      ? MOBIL_ENVIRONMENT_DATA
-      : SABIT_ENVIRONMENT_DATA;
-  }, [normalizedOrtam]);
-
-  return (
-    <div className="environment-links">
-      <header className="environment-links-header">
-        <div>
-          <h2 className="environment-links-title">Ortam Linkleri</h2>
-
-          <p className="environment-links-subtitle">
-            {ortam === "mobil"
-              ? "Mobil ortam bağlantıları"
-              : "Sabit ortam bağlantıları"}
-          </p>
-        </div>
-
-        <div
-          className={`environment-links-badge environment-links-badge-${ortam === "mobil" ? "mobil" : "sabit"}`}
-        >
-          {ortam.toUpperCase()}
-        </div>
-      </header>
-
-      <div className="environment-links-grid">
-        {environmentData.map((section, index) => (
-          <div key={index} className="environment-links-card">
-            <div className="environment-links-card-header">
-              <h3 className="environment-links-card-title">{section.title}</h3>
-            </div>
-
-            <div className="environment-links-list">
-              {section.links.map((link, idx) => (
-                <a
-                  key={idx}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="environment-links-item"
-                >
-                  <span>{link.label}</span>
-
-                  <span className="environment-links-arrow">↗</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+const EnvironmentLinks = ({ ortam, token }) => {
+  const [config, setConfig] = useState(null); const [editing, setEditing] = useState(false); const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
+  const env = ortam?.toLowerCase() || "mobil";
+  useEffect(() => { getConfig().then(setConfig).catch((err) => setError(err.message)); }, []);
+  const updateSections = (update) => setConfig((current) => ({ ...current, environmentLinks: { ...current.environmentLinks, [env]: update(current.environmentLinks[env] || []) } }));
+  const updateSection = (index, field, value) => updateSections((sections) => sections.map((section, i) => i === index ? { ...section, [field]: value } : section));
+  const updateLink = (sectionIndex, linkIndex, field, value) => updateSections((sections) => sections.map((section, i) => i !== sectionIndex ? section : { ...section, links: section.links.map((link, j) => j === linkIndex ? { ...link, [field]: value } : link) }));
+  const save = async () => { setSaving(true); setError(""); try { setConfig(await saveConfig(config, token)); setEditing(false); } catch (err) { setError(err.message); } finally { setSaving(false); } };
+  if (!config) return <div className="environment-links">{error || "Yapılandırma yükleniyor..."}</div>;
+  const sections = config.environmentLinks[env] || [];
+  return <div className="environment-links"><header className="environment-links-header"><div><h2 className="environment-links-title">Ortam Linkleri</h2><p className="environment-links-subtitle">{ortam === "mobil" ? "Mobil ortam bağlantıları" : "Sabit ortam bağlantıları"}</p></div><div className="environment-links-actions">{editing ? <><button className="environment-links-button secondary" onClick={() => { setEditing(false); getConfig().then(setConfig); }}>Vazgeç</button><button className="environment-links-button" onClick={save} disabled={saving}>{saving ? "Kaydediliyor..." : "Kaydet"}</button></> : <button className="environment-links-button" onClick={() => setEditing(true)}>Düzenle</button>}<div className={`environment-links-badge environment-links-badge-${ortam === "mobil" ? "mobil" : "sabit"}`}>{ortam.toUpperCase()}</div></div></header>
+    {error && <div className="environment-links-error">{error}</div>}<div className="environment-links-grid">{sections.map((section, index) => <div key={index} className="environment-links-card"><div className="environment-links-card-header">{editing ? <><input className="environment-links-edit-input title" value={section.title} onChange={(e) => updateSection(index, "title", e.target.value)} /><button className="environment-links-delete" onClick={() => updateSections((items) => items.filter((_, i) => i !== index))}>Grubu sil</button></> : <h3 className="environment-links-card-title">{section.title}</h3>}</div><div className="environment-links-list">{section.links.map((link, linkIndex) => editing ? <div className="environment-links-edit-row" key={linkIndex}><input className="environment-links-edit-input" value={link.label} aria-label="Bağlantı adı" onChange={(e) => updateLink(index, linkIndex, "label", e.target.value)} /><input className="environment-links-edit-input" value={link.url} aria-label="Bağlantı adresi" onChange={(e) => updateLink(index, linkIndex, "url", e.target.value)} /><button className="environment-links-delete" onClick={() => updateSection(index, "links", section.links.filter((_, i) => i !== linkIndex))}>Sil</button></div> : <a key={linkIndex} href={link.url} target="_blank" rel="noopener noreferrer" className="environment-links-item"><span>{link.label}</span><span className="environment-links-arrow">↗</span></a>)}{editing && <button className="environment-links-add" onClick={() => updateSection(index, "links", [...section.links, { label: "Yeni bağlantı", url: "https://" }])}>+ Bağlantı ekle</button>}</div></div>)}{editing && <button className="environment-links-add section" onClick={() => updateSections((items) => [...items, { title: "Yeni grup", links: [] }])}>+ Bağlantı grubu ekle</button>}</div></div>;
 };
-
 export default EnvironmentLinks;

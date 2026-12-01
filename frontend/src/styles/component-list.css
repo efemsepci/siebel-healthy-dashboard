@@ -92,6 +92,8 @@
   font-size: 13px;
   text-align: center;
 }
+.component-list-reason { padding: 12px; font-size: 12px; color: #991b1b; word-break: break-word; }
+.component-list-detail-button { border: 0; border-radius: 6px; background: #fef2f2; color: #991b1b; cursor: pointer; font-size: 12px; font-weight: 700; padding: 7px 10px; }
 .status-badge {
   padding: 4px 8px;
   border-radius: 4px;
@@ -196,6 +198,13 @@
   overflow: hidden;
   z-index: 100;
 }
+.component-list-row:last-child .action-menu-dropdown { top: auto; bottom: 38px; }
+.component-list-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgba(15, 23, 42, .55); }
+.component-list-modal { width: min(650px, 100%); border-radius: 12px; background: #fff; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.component-list-modal > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.component-list-modal h3 { margin: 0; color: #0f172a; font-size: 16px; }
+.component-list-modal button { border: 0; background: transparent; cursor: pointer; font-size: 24px; }
+.component-list-modal p { margin: 16px 0 0; padding: 14px; border-radius: 8px; background: #fef2f2; color: #991b1b; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 
 .action-menu-item {
   width: 100%;

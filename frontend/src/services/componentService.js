@@ -20,13 +20,23 @@ export const getComponents = async (namespace, token) => {
   return data;
 };
 
-export const restartComponent = async (namespace, alias, status) => {
+export const restartComponent = async (namespace, alias, status, svName) => {
   const response = await fetch(`/api/siebel/components/restart`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ namespace, alias, status }),
+    body: JSON.stringify({
+      namespace,
+      alias,
+      status,
+      svName,
+    }),
   });
+
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Restart baÅŸarÄ±sÄ±z");
+
+  if (!response.ok) {
+    throw new Error(data.error || "Restart başarısız");
+  }
+
   return data;
 };

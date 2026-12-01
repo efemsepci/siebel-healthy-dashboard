@@ -4,11 +4,25 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function getComponents(namespace) {
+async function getComponents(namespace, ortam) {
   const safeNs = namespace.replace(/[^a-zA-Z0-9-]/g, "");
 
-  const srvrmgrCmd = `oc exec siebel-ses-0 -n ${safeNs} -- /bin/sh -c "cd /siebel/mde/siebsrvr/ && . ./siebenv.sh && srvrmgr /e ENT /g cgw-ent.turktelekom.com.tr:8888 /u SADMIN /p SADMIN /c 'list comp show SV_NAME,CC_ALIAS,CP_DISP_RUN_STATE'"`;
+  let password = "SADMIN";
 
+  if (namespace === "siebel-fixed-test") {
+    password = "QWE123";
+  }
+  if (namespace === "siebel-fixed-hot") {
+    password = "sadmin_2025";
+  }
+  if (namespace === "siebel-fixed-reg") {
+    password = "ASD321";
+  }
+
+  const srvrmgrCmd = `oc exec siebel-ses-0 -n ${safeNs} -- /bin/sh -c "cd /siebel/mde/siebsrvr/ && . ./siebenv.sh && srvrmgr /e ENT /g cgw-ent.turktelekom.com.tr:8888 /u SADMIN /p ${password} /c 'list comp show SV_NAME,CC_ALIAS,CP_DISP_RUN_STATE'"`;
+  //sabit hot p=sadmin_2025
+  //sabit test p=QWE123
+  //sabit reg p=ASD321
   return new Promise((resolve, reject) => {
     exec(
       srvrmgrCmd,
@@ -47,6 +61,7 @@ async function getComponents(namespace) {
               svName,
               alias,
               status,
+              reason: ["Online", "Running"].includes(status) ? "" : `Siebel Component Manager çalışma durumu: ${status}`,
               raw: line,
             };
           })
@@ -61,22 +76,26 @@ async function getComponents(namespace) {
   });
 }
 
-async function restartComponent(namespace, alias, status) {
-  if (status !== "Online") {
+async function restartComponent(namespace, alias, status, svName) {
+  if (!["Online", "Running"].includes(status)) {
     throw new Error(
-      `Sadece Online durumundaki componentler restart edilebilir. Mevcut durum: ${status}`,
+      `Sadece Online veya Running durumundaki componentler restart edilebilir. Mevcut durum: ${status}`,
     );
   }
 
   const safeNs = namespace.replace(/[^a-zA-Z0-9-]/g, "");
-
   const safeAlias = alias.replace(/[^a-zA-Z0-9_]/g, "");
+  const safeSvName = svName.replace(/[^a-zA-Z0-9_-]/g, "");
+
+  if (!safeNs || !safeAlias || !safeSvName) {
+    throw new Error("Namespace, component alias veya SV_NAME geçersiz.");
+  }
 
   const baseCmd = `oc exec siebel-ses-0 -n ${safeNs} -- /bin/sh -c "cd /siebel/mde/siebsrvr/ && . ./siebenv.sh && srvrmgr /e ENT /g cgw-ent.turktelekom.com.tr:8888 /u SADMIN /p SADMIN /c`;
 
-  const killCmd = `${baseCmd} 'kill comp ${safeAlias}'"`;
+  const killCmd = `${baseCmd} 'kill comp ${safeAlias} for server ${safeSvName}'"`;
 
-  const startCmd = `${baseCmd} 'startup comp ${safeAlias}'"`;
+  const startCmd = `${baseCmd} 'startup comp ${safeAlias} for server ${safeSvName}'"`;
 
   const killResult = await execAsync(killCmd, {
     maxBuffer: 1024 * 1024 * 10,
@@ -90,7 +109,7 @@ async function restartComponent(namespace, alias, status) {
 
   return {
     success: true,
-    message: `${safeAlias} başarıyla restart edildi`,
+    message: `${safeAlias} (${safeSvName}) başarıyla restart edildi.`,
     killOutput: killResult.stdout,
     startOutput: startResult.stdout,
   };
@@ -159,9 +178,11 @@ async function restartEnvironment(namespace) {
   // UP (eski replica sayılarına dön)
   await run(`oc scale sts siebel-cgw --replicas=${replicas.cgw} -n ${safeNs}`);
   await waitForReplicas(safeNs, "siebel-cgw", replicas.cgw);
+  await sleep(20000);
 
   await run(`oc scale sts siebel-ses --replicas=${replicas.ses} -n ${safeNs}`);
   await waitForReplicas(safeNs, "siebel-ses", replicas.ses);
+  await sleep(20000);
 
   await run(`oc scale sts siebel-sai --replicas=${replicas.sai} -n ${safeNs}`);
   await waitForReplicas(safeNs, "siebel-sai", replicas.sai);
